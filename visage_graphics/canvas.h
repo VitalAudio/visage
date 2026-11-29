@@ -570,10 +570,11 @@ namespace visage {
       saveState();
       state_.x = 0;
       state_.y = 0;
+      setNativePixelScale();
+      setClampBounds(0, 0, region->width(), region->height());
       setLogicalPixelScale();
       state_.brush = &default_brush_;
       state_.blend_mode = BlendMode::Alpha;
-      setClampBounds(0, 0, region->width(), region->height());
       state_.current_region = region;
     }
 

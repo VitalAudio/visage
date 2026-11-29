@@ -2820,3 +2820,27 @@ TEST_CASE("Custom shaders drawn as several quads place each quad by its index", 
       REQUIRE(screenshot.sample(quad * 20 + 10, top - 5).hexRed() == 0x00);
   }
 }
+
+TEST_CASE("Frames draw across the whole editor after its DPI scale shrinks", "[integration]") {
+  ApplicationEditor editor;
+  Frame frame;
+  frame.onDraw() = [&](Canvas& canvas) {
+    canvas.setColor(0xffff0000);
+    canvas.fill(0, 0, frame.width(), frame.height());
+  };
+  editor.addChild(frame);
+  editor.setWindowless(200, 100);
+  frame.setBounds(editor.localBounds());
+  editor.drawWindow();
+
+  editor.setDpiScale(0.5f);
+  editor.drawWindow();
+
+  Screenshot screenshot = editor.takeScreenshot();
+  REQUIRE(screenshot.width() == 100);
+  REQUIRE(screenshot.height() == 50);
+  for (Point point : { Point(2, 2), Point(97, 2), Point(2, 47), Point(97, 47) }) {
+    INFO("x " << point.x << " y " << point.y);
+    REQUIRE(screenshot.sample(point.x, point.y).hexRed() == 0xff);
+  }
+}
