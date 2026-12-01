@@ -93,6 +93,7 @@ namespace visage {
     bool isShowing() const override { return shown_; }
     bool isClosed() const override;
     void setWindowTitle(const std::string& title) override;
+    void setFixedAspectRatio(bool fixed) override { fixed_aspect_ratio_ = fixed; }
     IPoint maxWindowDimensions() const override;
     void framePresented() override { frame_presented_ = true; }
 
@@ -112,7 +113,7 @@ namespace visage {
     void setIntegerScale(int scale);
     void setFractionalScale(float scale);
     void toplevelConfigure(int width, int height, bool maximized, bool constrained, bool suspended,
-                           bool activated);
+                           bool activated, bool resizing);
     void surfaceConfigure(uint32_t serial);
     void requestClose() { close_requested_ = true; }
     void requestParentCommit() { parent_commit_pending_ = true; }
@@ -134,6 +135,7 @@ namespace visage {
     static WindowWayland* last_active_window_;
 
     int resizeOperationForPosition(int x, int y) const;
+    void startResize(int operation);
     bool framed() const { return frame_subsurface_ != nullptr; }
     int shadowLeft() const { return framed() && !constrained_ ? kShadowLeft : 0; }
     int shadowTop() const { return framed() && !constrained_ ? kShadowTop : 0; }
@@ -205,6 +207,10 @@ namespace visage {
     bool pending_constrained_ = false;
     bool pending_suspended_ = false;
     bool pending_activated_ = false;
+    bool pending_resizing_ = false;
+    bool resizing_ = false;
+    int resize_operation_ = 0;
+    bool fixed_aspect_ratio_ = false;
     bool maximized_ = false;
     bool configured_ = false;
     bool waiting_for_configure_ = false;

@@ -1372,6 +1372,7 @@ namespace visage {
       bool constrained = false;
       bool suspended = false;
       bool activated = false;
+      bool resizing = false;
       auto* state = static_cast<uint32_t*>(states->data);
       for (size_t i = 0; i < states->size / sizeof(uint32_t); ++i) {
         switch (state[i]) {
@@ -1383,11 +1384,12 @@ namespace visage {
         case XDG_TOPLEVEL_STATE_TILED_BOTTOM: constrained = true; break;
         case XDG_TOPLEVEL_STATE_SUSPENDED: suspended = true; break;
         case XDG_TOPLEVEL_STATE_ACTIVATED: activated = true; break;
+        case XDG_TOPLEVEL_STATE_RESIZING: resizing = true; break;
         default: break;
         }
       }
       static_cast<WindowWayland*>(data)->toplevelConfigure(width, height, maximized, constrained,
-                                                           suspended, activated);
+                                                           suspended, activated, resizing);
     },
     [](void* data, xdg_toplevel*) { static_cast<WindowWayland*>(data)->requestClose(); },
     [](void*, xdg_toplevel*, int32_t, int32_t) {},
@@ -1794,6 +1796,17 @@ namespace visage {
            ((operation & kResizeRight) ? XDG_TOPLEVEL_RESIZE_EDGE_RIGHT : 0);
   }
 
+  static bool sideResize(int operation) {
+    return (operation & (kResizeLeft | kResizeRight)) && !(operation & (kResizeTop | kResizeBottom));
+  }
+
+  void WindowWayland::startResize(int operation) {
+    resize_operation_ = operation;
+    if (fixed_aspect_ratio_ && sideResize(operation))
+      operation |= kResizeBottom;
+    wayland_->startResize(xdg_toplevel_, resizeEdges(operation));
+  }
+
   void WindowWayland::framePointerButton(MouseButton button, bool pressed) {
     int operation = 0;
     FrameButton frame_button = FrameButton::NoButton;
@@ -1838,7 +1851,7 @@ namespace visage {
       frame_dirty_ = true;
     }
     else if (area == FrameArea::Resize)
-      wayland_->startResize(xdg_toplevel_, resizeEdges(operation));
+      startResize(operation);
     else if (area == FrameArea::TitleBar) {
       long long now = time::milliseconds();
       if (now - last_title_click_ms_ < doubleClickSpeed() && xdg_toplevel_) {
@@ -1984,6 +1997,9 @@ namespace visage {
       height = logical_height_;
     }
 
+    if (resizing_ && fixed_aspect_ratio_ && sideResize(resize_operation_))
+      height = logical_height_;
+
     int native_width = std::round(width * dpiScale());
     int native_height = std::round(height * dpiScale());
     if (!constrained)
@@ -1997,13 +2013,14 @@ namespace visage {
   }
 
   void WindowWayland::toplevelConfigure(int width, int height, bool maximized, bool constrained,
-                                        bool suspended, bool activated) {
+                                        bool suspended, bool activated, bool resizing) {
     pending_width_ = width;
     pending_height_ = height;
     pending_maximized_ = maximized;
     pending_constrained_ = constrained;
     pending_suspended_ = suspended;
     pending_activated_ = activated;
+    pending_resizing_ = resizing;
   }
 
   void WindowWayland::surfaceConfigure(uint32_t serial) {
@@ -2014,6 +2031,9 @@ namespace visage {
     active_ = pending_activated_;
     bool was_constrained = constrained_;
     constrained_ = pending_constrained_;
+    if (resizing_ && !pending_resizing_)
+      resize_operation_ = 0;
+    resizing_ = pending_resizing_;
     applySize(pending_width_, pending_height_, constrained_, was_constrained);
 
     configured_ = true;
@@ -2355,7 +2375,7 @@ namespace visage {
     int operation = resizeOperationForPosition(x, y);
     if (button == kMouseButtonLeft && xdg_toplevel_ && (operation || hit_test == HitTestResult::TitleBar)) {
       if (operation)
-        wayland_->startResize(xdg_toplevel_, resizeEdges(operation));
+        startResize(operation);
       else
         wayland_->startMove(xdg_toplevel_);
       handleMouseUp(button, x, y, wayland_->buttonState() & ~button, modifiers);
