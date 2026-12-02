@@ -1796,13 +1796,9 @@ namespace visage {
            ((operation & kResizeRight) ? XDG_TOPLEVEL_RESIZE_EDGE_RIGHT : 0);
   }
 
-  static bool sideResize(int operation) {
-    return (operation & (kResizeLeft | kResizeRight)) && !(operation & (kResizeTop | kResizeBottom));
-  }
-
   void WindowWayland::startResize(int operation) {
     resize_operation_ = operation;
-    if (fixed_aspect_ratio_ && sideResize(operation))
+    if (fixed_aspect_ratio_ && !(operation & (kResizeTop | kResizeBottom)))
       operation |= kResizeBottom;
     wayland_->startResize(xdg_toplevel_, resizeEdges(operation));
   }
@@ -1997,13 +1993,17 @@ namespace visage {
       height = logical_height_;
     }
 
-    if (resizing_ && fixed_aspect_ratio_ && sideResize(resize_operation_))
-      height = logical_height_;
+    bool horizontal = width != logical_width_;
+    bool vertical = height != logical_height_;
+    if (resizing_ && resize_operation_) {
+      horizontal = resize_operation_ & (kResizeLeft | kResizeRight);
+      vertical = resize_operation_ & (kResizeTop | kResizeBottom);
+    }
 
     int native_width = std::round(width * dpiScale());
     int native_height = std::round(height * dpiScale());
     if (!constrained)
-      handleAdjustResize(&native_width, &native_height, width != logical_width_, height != logical_height_);
+      handleAdjustResize(&native_width, &native_height, horizontal, vertical);
     handleResized(native_width, native_height);
     applyLogicalSize();
     if (!constrained) {
