@@ -41,6 +41,8 @@ namespace visage {
 
       CGContextSetRGBFillColor(context, 1, 1, 1, 0);
       CGContextFillRect(context, CGRectMake(0, 0, write_width, write_width));
+      CGContextSetRGBFillColor(context, 1, 1, 1, 1);
+      CGContextSetShouldSmoothFonts(context, false);
       CGContextSetTextMatrix(context, CGAffineTransformIdentity);
       CGContextTranslateCTM(context, 0, write_width);
       CGContextScaleCTM(context, 1.0, 1.0);
@@ -51,8 +53,8 @@ namespace visage {
 
       CTFontRef font = CTFontCreateWithName(CFSTR("Apple Color Emoji"), font_size, NULL);
 
-      CFStringRef keys[] = { kCTFontAttributeName };
-      CFTypeRef values[] = { font };
+      CFStringRef keys[] = { kCTFontAttributeName, kCTForegroundColorFromContextAttributeName };
+      CFTypeRef values[] = { font, kCFBooleanTrue };
       CFDictionaryRef attributes = CFDictionaryCreate(NULL, (const void**)keys, (const void**)values,
                                                       sizeof(keys) / sizeof(keys[0]),
                                                       &kCFTypeDictionaryKeyCallBacks,
