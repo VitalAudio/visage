@@ -583,15 +583,16 @@ namespace visage {
     if (total_length == 0)
       return;
 
+    const gpu::TextureHandle& glyph_atlas = font.textureHandle();
     auto submit = [&] {
       setUniform<Uniforms::kAtlasScale>(1.0f / font.atlasWidth(), 1.0f / font.atlasHeight());
       setTexture<Uniforms::kGradient>(0, layer.gradientAtlas()->colorTextureHandle());
-      setTexture<Uniforms::kTexture>(1, font.textureHandle());
+      setTexture<Uniforms::kTexture>(1, glyph_atlas);
       setUniformDimensions(layer.width(), layer.height());
       setColorMult(layer);
       setUniform<Uniforms::kRadialGradient>(batches[0].shapes->front().radialGradient() ? 1.0f : 0.0f);
       submitBlended(blend_mode, submit_pass,
-                    ProgramCache::programHandle(shaders::vs_tinted_texture, shaders::fs_text));
+                    ProgramCache::programHandle(shaders::vs_text, shaders::fs_text));
     };
 
     QuadChunker<TextureVertex> chunker(total_length);
@@ -694,7 +695,9 @@ namespace visage {
             vertices[coordinate_index3].texture_x = texture_x + texture_width;
             vertices[coordinate_index3].texture_y = texture_y + texture_height;
 
+            float colored = text_block.quads[i].packed_glyph->colored ? 1.0f : 0.0f;
             for (int v = 0; v < kVerticesPerQuad; ++v) {
+              vertices[v].dimension_x = colored;
               vertices[v].clamp_left = positioned_clamp.left;
               vertices[v].clamp_top = positioned_clamp.top;
               vertices[v].clamp_right = positioned_clamp.right;

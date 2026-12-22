@@ -26,6 +26,7 @@
 #include "visage_utils/file_system.h"
 #include "visage_utils/thread_utils.h"
 
+#include <algorithm>
 #include <freetype/freetype.h>
 #include <set>
 #include <vector>
@@ -177,7 +178,7 @@ namespace visage {
       }
     }
 
-    void rasterizeGlyph(char32_t character, const PackedGlyph* packed_glyph) {
+    void rasterizeGlyph(char32_t character, PackedGlyph* packed_glyph) {
       int size = packed_glyph->width * packed_glyph->height;
       if (size == 0)
         return;
@@ -200,6 +201,9 @@ namespace visage {
       else {
         EmojiRasterizer::instance().drawIntoBuffer(character, size_, packed_glyph->width,
                                                    texture.get(), packed_glyph->width, 0, 0);
+        packed_glyph->colored = std::any_of(texture.get(), texture.get() + size, [](unsigned int pixel) {
+          return pixel != (pixel >> 24) * 0x01010101u;
+        });
       }
 
       gpu::updateTexture2D(texture_handle_, packed_glyph->atlas_left, packed_glyph->atlas_top,
