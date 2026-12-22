@@ -267,7 +267,9 @@ TEST_CASE("Emoji edges are not darkened", "[graphics]") {
   }
   REQUIRE(edges > 0);
 }
+#endif
 
+#if !VISAGE_EMSCRIPTEN
 TEST_CASE("Emoji rasterizer character missing from emoji font", "[graphics]") {
   static constexpr int kSize = 32;
   std::vector<unsigned int> buffer(kSize * kSize, 0);
@@ -282,7 +284,9 @@ TEST_CASE("Emoji rasterizer character missing from emoji font", "[graphics]") {
   }
   REQUIRE(drawn > 0);
 }
+#endif
 
+#if VISAGE_LINUX
 TEST_CASE("Characters missing from the font use a system font", "[graphics]") {
   static constexpr char32_t kCharacter = U'\u0433';
   if (EmojiRasterizer::instance().fallbackFont(kCharacter).path.empty())
