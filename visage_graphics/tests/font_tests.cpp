@@ -317,6 +317,39 @@ TEST_CASE("Emoji do not use a system font", "[graphics]") {
 }
 #endif
 
+TEST_CASE("Emoji keep their own colors whatever color the text is", "[graphics]") {
+  auto render = [](unsigned int text_color) {
+    Canvas canvas;
+    canvas.setWindowless(80, 80);
+    canvas.setColor(0xff808080);
+    canvas.fill(0, 0, 80, 80);
+    Font font(48, fonts::Lato_Regular_ttf_data, sizeof(fonts::Lato_Regular_ttf_data));
+    canvas.setColor(text_color);
+    canvas.text(U"\U0001F600", font, Font::kCenter, 0, 0, 80, 80);
+    return canvas.takeScreenshot();
+  };
+  auto yellow = [](const Screenshot& screenshot, int x, int y) {
+    Color color = screenshot.sample(x, y);
+    return color.green() - color.blue();
+  };
+
+  Screenshot white = render(0xffffffff);
+  Screenshot black = render(0xff000000);
+  Screenshot blue = render(0xff0000ff);
+  Screenshot faded = render(0x80000000);
+  int colored = 0;
+  for (int y = 0; y < 80; ++y) {
+    for (int x = 0; x < 80; ++x) {
+      REQUIRE(black.sample(x, y).toARGB() == white.sample(x, y).toARGB());
+      REQUIRE(blue.sample(x, y).toARGB() == white.sample(x, y).toARGB());
+      REQUIRE(yellow(faded, x, y) == Approx(0.5f * yellow(white, x, y)).margin(0.02f));
+      if (yellow(white, x, y) > 0.4f)
+        ++colored;
+    }
+  }
+  REQUIRE(colored > 0);
+}
+
 TEST_CASE("A Font held in a global is released after the font cache", "[graphics]") {
   global_font = Font(10, fonts::Lato_Regular_ttf_data, sizeof(fonts::Lato_Regular_ttf_data));
   REQUIRE(global_font.packedFont());

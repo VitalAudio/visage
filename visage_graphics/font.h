@@ -41,6 +41,7 @@ namespace visage {
     float y_offset = 0.0f;
     float x_advance = 0.0f;
     const TypeFace* type_face = nullptr;
+    bool colored = false;
   };
 
   struct FontAtlasQuad {
