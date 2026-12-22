@@ -292,13 +292,13 @@ namespace visage {
       }
 
       IDXGIAdapter* adapter = nullptr;
-      for (int i = 0; factory_->EnumAdapters(i, &adapter) != DXGI_ERROR_NOT_FOUND; ++i) {
+      for (int i = 0; SUCCEEDED(factory_->EnumAdapters(i, &adapter)); ++i) {
         adapters_.push_back(adapter);
         IDXGIOutput* output = nullptr;
-        for (int j = 0; adapter->EnumOutputs(j, &output) != DXGI_ERROR_NOT_FOUND; ++j) {
+        for (int j = 0; SUCCEEDED(adapter->EnumOutputs(j, &output)); ++j) {
           DXGI_OUTPUT_DESC desc;
-          if (SUCCEEDED(output->GetDesc(&desc)))
-            monitor_outputs_[desc.Monitor] = output;
+          if (FAILED(output->GetDesc(&desc)) || !monitor_outputs_.emplace(desc.Monitor, output).second)
+            output->Release();
         }
       }
     }
