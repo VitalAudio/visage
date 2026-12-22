@@ -21,6 +21,7 @@
 
 #include "visage_graphics/emoji.h"
 
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <cstdio>
 #include <cstdlib>
@@ -28,6 +29,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 #if VISAGE_WINDOWS
@@ -143,6 +145,26 @@ TEST_CASE("Win32 emoji rasterizer in a single-threaded apartment draws and balan
   REQUIRE(result.initial_result == static_cast<unsigned long>(S_OK));
   CHECK(result.drawn_pixels > 0);
   CHECK(result.final_result == static_cast<unsigned long>(S_FALSE));
+}
+
+TEST_CASE("Win32 emoji rasterizer leaves COM uninitialized on a thread that didn't initialize it",
+          "[graphics]") {
+  static constexpr int kSize = 32;
+  std::vector<unsigned int> buffer(kSize * kSize, 0);
+  HRESULT before = S_OK;
+  HRESULT after = S_OK;
+  std::thread thread([&] {
+    APTTYPE type = APTTYPE_CURRENT;
+    APTTYPEQUALIFIER qualifier = APTTYPEQUALIFIER_NONE;
+    before = CoGetApartmentType(&type, &qualifier);
+    EmojiRasterizer::instance().drawIntoBuffer(U'\U0001F600', 24, kSize, buffer.data(), kSize, 0, 0);
+    after = CoGetApartmentType(&type, &qualifier);
+  });
+  thread.join();
+
+  REQUIRE(before == CO_E_NOTINITIALIZED);
+  CHECK(after == CO_E_NOTINITIALIZED);
+  CHECK(std::count_if(buffer.begin(), buffer.end(), [](unsigned int pixel) { return pixel != 0; }) > 0);
 }
 
 TEST_CASE("COM apartment emoji rasterizer child", "[.win32_emoji_com_child]") {
