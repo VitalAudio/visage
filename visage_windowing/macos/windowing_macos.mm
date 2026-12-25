@@ -1587,7 +1587,6 @@ namespace visage {
 
     window_handle_ = window;
     [window_handle_ makeFirstResponder:view_];
-    [NSApp activateIgnoringOtherApps:YES];
     resetBackingScale();
   }
 
